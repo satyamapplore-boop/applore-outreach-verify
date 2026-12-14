@@ -6,6 +6,9 @@ const ALLOWED_CC = new Set(["akshat.jain@applore.in", "satyam.applore@gmail.com"
 const EMAIL = /^[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+$/;
 const clean = (s) => String(s ?? "").replace(/[\r\n]+/g, " ").trim();
 
+// Warm-up schedule: the server decides the daily cap per mailbox (callers cannot raise it). Counts every send, first emails and follow-ups.
+function warmCap() { const days = Math.floor((Date.now() - Date.parse("2026-12-14T00:00:00Z")) / 86400000); return days < 7 ? 2 : days < 14 ? 4 : 6; }
+
 function json(res, status, obj) { res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(obj)); }
 
 export default async function handler(req, res) {
@@ -17,7 +20,7 @@ export default async function handler(req, res) {
   try { d = JSON.parse(b); } catch { return json(res, 400, { error: "bad json" }); }
 
   const id = Number(d.account_id), to = clean(d.to), subject = clean(d.subject), body = String(d.body || "");
-  const cc = (d.cc || []).map(clean).filter(Boolean), first = d.first !== false, cap = Math.min(Number(d.cap) || 5, 10);
+  const cc = (d.cc || []).map(clean).filter(Boolean), first = d.first !== false, cap = warmCap();
   if (!id || !EMAIL.test(to) || !subject || body.length < 20) return json(res, 400, { error: "invalid input" });
   if (/@applore\.in$/i.test(to) === false && !/Reply 'no thanks'/i.test(body)) return json(res, 400, { error: "opt-out line missing" });
   if (cc.some((c) => !ALLOWED_CC.has(c.toLowerCase()))) return json(res, 400, { error: "cc not allowed" });
