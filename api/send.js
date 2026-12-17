@@ -34,7 +34,8 @@ export default async function handler(req, res) {
     const secret = await rpc("outreach_admin_secret", { p_admin: adm, p_id: id });
     const tok = await googleToken({ refresh_token: decrypt(secret.refresh_token_enc), grant_type: "refresh_token" });
     const lines = [`To: ${to}`, ...(cc.length ? [`Cc: ${cc.join(", ")}`] : []), `From: ${fromName ? fromName + " " : ""}<${secret.gmail}>`,
-      `Subject: ${subject}`, "Content-Type: text/plain; charset=utf-8", "", body.replace(/\r?\n/g, "\r\n")];
+      `Subject: ${subject}`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "",
+      Buffer.from(body.replace(/\r?\n/g, "\r\n"), "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n")];
     const payload = { raw: Buffer.from(lines.join("\r\n")).toString("base64url") };
     if (d.thread_id) payload.threadId = String(d.thread_id);
     const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
