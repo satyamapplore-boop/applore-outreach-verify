@@ -5,7 +5,7 @@ import json, os, sys, time, datetime, subprocess, urllib.request, urllib.error
 BASE = "https://applore-outreach-verify.vercel.app"
 TOK = os.environ["ADMIN_TOKEN"]
 CC = ["akshat.jain@applore.in", "satyam.applore@gmail.com"]
-MAX_SENDS = 8
+MAX_SENDS = 30
 
 def api(path, obj):
     req = urllib.request.Request(BASE + path, data=json.dumps(obj).encode(), method="POST",
